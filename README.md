@@ -82,9 +82,13 @@ The Report will generate a seperate html page in the style of the Seasons skin. 
         #urad_debug = True
         data_binding = uradmon_binding
         uradmon_address = weewx.conf-Enter_your_network_address
+        poll_interval = 20
+        timeout = 5
    </pre>
 
    It will appear as above. Change the _weewx.conf-Enter_your_network_address_ to point to your unit, using its __IP address__ or its __Qualified name.__
+
+   The unit is polled in a background thread every __poll_interval__ seconds (default 20), waiting up to __timeout__ seconds (default 5) for an answer. Each archive record stores the latest reading, so weewx never waits on the unit. A failed poll isn't retried straight away, the next poll is the retry. The unit is reportedly sensitive to being polled too often, so increase __poll_interval__ if it starts failing to respond.
 
    Next, edit the uradmon/skin.conf and in the top section there is the __unit_id__ that needs changing. Replace what is there, with yours.
 

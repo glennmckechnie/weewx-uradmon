@@ -21,6 +21,10 @@ urad_config = """
                     # data see site README
                     dbm_check = True
                     uradmon_address = weewx.conf-Enter_your_network_address
+                    # seconds between polls of the unit, in a background thread
+                    poll_interval = 20
+                    # seconds to wait for the unit to answer a poll
+                    timeout = 5
                 [DataBindings]
                     [[uradmon_binding]]
                         database = uradmon_sqlite
