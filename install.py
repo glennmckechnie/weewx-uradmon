@@ -30,6 +30,8 @@ urad_config = """
                         database = uradmon_sqlite
                         table_name = archive
                         manager = weewx.manager.DaySummaryManager
+                        # every model's columns, or schema_A3, schema_A,
+                        # schema_D or schema_ind for one model (see README)
                         schema = user.uradmon.schema
                 [Databases]
                     [[uradmon_sqlite]]

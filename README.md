@@ -24,6 +24,27 @@ __dbm_check = False__
 
 for existing databases.
 
+Alternatively keep the check on by telling weewx which schema your database has. As well as the default schema (every model's columns) uradmon.py has one for each model, which also suits a database from the 1.x versions (A3 only):
+
+| Schema | Model |
+| --- | --- |
+| user.uradmon.schema | All models (default) |
+| user.uradmon.schema_A3 | A3 (type 8), and 1.x databases |
+| user.uradmon.schema_A | A (types 1 and 5) |
+| user.uradmon.schema_D | D (type 6) |
+| user.uradmon.schema_ind | Industrial (type 14) |
+
+Set it in weewx.conf, eg for an A3...
+
+<pre>
+[DataBindings]
+    [[uradmon_binding]]
+        [...]
+        schema = user.uradmon.schema_A3
+</pre>
+
+A model schema can also be chosen for a fresh installation, before the database is first created, so it only has the columns your unit reports.
+
 If this is a fresh installation (no previous version, nor data) then you need to do none of the above. Once weewx is restarted, uradmon will start adding data to uradmon2.sdb (sqlite), or uradmon2 (mysql)
 
 Output of uRADMonitor units is C&deg;, cpm, Pa, ppm, ug/m^3, volts

@@ -146,6 +146,12 @@ except ImportError:
     def logerr(msg):
         logmsg(syslog.LOG_ERR, msg)
 
+# Database schemas. The default includes the columns for every model, so one database suits
+# any unit. A database with only your model's columns can be used instead by naming its schema
+# in [DataBindings] [[uradmon_binding]], eg schema = user.uradmon.schema_A3, either before the
+# database is first created or to match an existing one (eg from the 1.x versions, which were
+# A3 only). The startup check (dbm_check) compares the database with the schema named there.
+
 # default schema (include A, A3, D, & Industrial models)
 schema = [
     ('dateTime', 'INTEGER NOT NULL UNIQUE PRIMARY KEY'),
@@ -164,10 +170,10 @@ schema = [
     ('uptime', 'INTEGER'),
     ('ubat', 'REAL'),     # Battery
     ('urtc', 'INTEGER'),  # RTC
-    ('us1', 'INTEGER'),
-    ('us2', 'INTEGER'),
-    ('us3', 'INTEGER'),
-    ('us4', 'INTEGER'),
+    ('us1', 'REAL'),      # Industrial sensors report fractions, eg 0.18
+    ('us2', 'REAL'),
+    ('us3', 'REAL'),
+    ('us4', 'REAL'),
     ('upm1', 'INTEGER'),
     ('upm10', 'INTEGER'),
     ('ulat', 'REAL'),
@@ -176,8 +182,8 @@ schema = [
     ('uspeed', 'REAL'),
     ('usats', 'INTEGER')
     ]
-"""
-# the default schema, for A3
+
+# A3 model (type 8), and databases from the 1.x versions
 schema_A3 = [
     ('dateTime', 'INTEGER NOT NULL UNIQUE PRIMARY KEY'),
     ('usUnits', 'INTEGER NOT NULL'),
@@ -194,7 +200,8 @@ schema_A3 = [
     ('upm25', 'INTEGER'),
     ('uptime', 'INTEGER')
 ]
-# alternative schema, for A model
+
+# A model (types 1 and 5)
 schema_A = [
     ('dateTime', 'INTEGER NOT NULL UNIQUE PRIMARY KEY'),
     ('usUnits', 'INTEGER NOT NULL'),
@@ -205,9 +212,9 @@ schema_A = [
     ('uptime', 'INTEGER')
 ]
 
-# alternative schema, for D model
+# D model (type 6)
 # apparently the D model can be slow to respond to a json query?
-yschema_D = [
+schema_D = [
     ('dateTime', 'INTEGER NOT NULL UNIQUE PRIMARY KEY'),
     ('usUnits', 'INTEGER NOT NULL'),
     ('interval', 'INTEGER NOT NULL'),
@@ -220,9 +227,15 @@ yschema_D = [
     ('upm25', 'INTEGER'),
     ('ubat', 'REAL'),  # battery
     ('uptime', 'INTEGER'),
-    ('urtc', 'INTEGER')  # RTC
+    ('urtc', 'INTEGER'),  # RTC
+    ('ulat', 'REAL'),
+    ('ulong', 'REAL'),
+    ('ualt', 'REAL'),
+    ('uspeed', 'REAL'),
+    ('usats', 'INTEGER')
 ]
-# schema for industrial
+
+# Industrial model (type 14)
 schema_ind = [
     ('dateTime', 'INTEGER NOT NULL UNIQUE PRIMARY KEY'),
     ('usUnits', 'INTEGER NOT NULL'),
@@ -231,17 +244,16 @@ schema_ind = [
     ('uhum', 'REAL'),
     ('upres', 'INTEGER'),
     ('uvoc', 'INTEGER'),
-    ('us1', 'INTEGER'),
-    ('us2', 'INTEGER'),
-    ('us3', 'INTEGER'),
-    ('us4', 'INTEGER'),
+    ('us1', 'REAL'),
+    ('us2', 'REAL'),
+    ('us3', 'REAL'),
+    ('us4', 'REAL'),
     ('upm1', 'INTEGER'),
     ('upm25', 'INTEGER'),
     ('upm10', 'INTEGER'),
     ('unoise', 'REAL'),
     ('uptime', 'INTEGER')
 ]
-"""
 
 
 class UradMonSkin(SearchList):
@@ -338,7 +350,11 @@ class UradMon(weewx.engine.StdService):
             if dbcol != memcol:
                 logerr('schema mismatch: %s != %s' % (dbcol, memcol))
                 logerr('Skipping further uradmon queries until the database' +
-                       ' schema mismatch is fixed')
+                       ' schema mismatch is fixed. Set schema in' +
+                       ' [DataBindings] [[uradmon_binding]] to the one' +
+                       ' matching the database, eg user.uradmon.schema_A3' +
+                       ' (also schema_A, schema_D, schema_ind), or set' +
+                       ' dbm_check = False in [UradMon]')
                 return
                 #raise Exception('schema mismatch: %s != %s' %
                 #                (dbcol, memcol))
