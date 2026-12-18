@@ -50,6 +50,8 @@ weewx.units.obs_group_dict['uptime'] = 'group_elapsed'
 weewx.units.obs_group_dict['upres'] = 'group_urad_pressure'
 weewx.units.obs_group_dict['utemp'] = 'group_temperature'
 weewx.units.obs_group_dict['uhum'] = 'group_percent'
+# The A4 reports VOC as an air quality index, a number without a unit
+weewx.units.obs_group_dict['uvoc_index'] = 'group_count'
 
 weewx.units.USUnits['group_ion_radiation'] = 'cpm'
 weewx.units.USUnits['group_concentration'] = 'microgram_per_meter_cubed'
@@ -237,7 +239,8 @@ schema_D = [
 ]
 
 # A4 model (type 21). Humidity is stored as a whole number, the fraction isn't worth
-# the space. Its columns aren't in the default schema, adding them would break the
+# the space. Its VOC is an air quality index, so it's stored as uvoc_index rather than
+# uvoc, which other models use for their sensor's gas resistance. Its columns aren't in the default schema, adding them would break the
 # startup check for existing databases, so an A4 needs this schema.
 schema_A4 = [
     ('dateTime', 'INTEGER NOT NULL UNIQUE PRIMARY KEY'),
@@ -250,7 +253,7 @@ schema_A4 = [
     ('uno2', 'INTEGER'),
     ('uch2o', 'INTEGER'),
     ('uco', 'REAL'),
-    ('uvoc', 'INTEGER'),
+    ('uvoc_index', 'INTEGER'),  # VOC air quality index, not the A3's resistance
     ('upm1', 'INTEGER'),
     ('upm25', 'INTEGER'),
     ('upm10', 'INTEGER'),
@@ -579,7 +582,8 @@ class UradMon(weewx.engine.StdService):
                     'uno2': data.get("no2"),
                     'uch2o': data.get("ch2o"),
                     'uco': data.get("co"),
-                    'uvoc': data.get("voc"),
+                    # An index, unlike the A3's voc (gas resistance), so it has its own column
+                    'uvoc_index': data.get("voc"),
                     'upm1': data.get("pm1"),
                     'upm25': data.get("pm25"),
                     'upm10': data.get("pm10"),
