@@ -151,6 +151,7 @@ except ImportError:
 # in [DataBindings] [[uradmon_binding]], eg schema = user.uradmon.schema_A3, either before the
 # database is first created or to match an existing one (eg from the 1.x versions, which were
 # A3 only). The startup check (dbm_check) compares the database with the schema named there.
+# The A4 (type 21) isn't in the default schema, it needs schema_A4.
 
 # default schema (include A, A3, D, & Industrial models)
 schema = [
@@ -233,6 +234,29 @@ schema_D = [
     ('ualt', 'REAL'),
     ('uspeed', 'REAL'),
     ('usats', 'INTEGER')
+]
+
+# A4 model (type 21). Humidity is stored as a whole number, the fraction isn't worth
+# the space. Its columns aren't in the default schema, adding them would break the
+# startup check for existing databases, so an A4 needs this schema.
+schema_A4 = [
+    ('dateTime', 'INTEGER NOT NULL UNIQUE PRIMARY KEY'),
+    ('usUnits', 'INTEGER NOT NULL'),
+    ('interval', 'INTEGER NOT NULL'),
+    ('utemp', 'REAL'),
+    ('uhum', 'INTEGER'),
+    ('uco2', 'INTEGER'),
+    ('uo3', 'INTEGER'),
+    ('uno2', 'INTEGER'),
+    ('uch2o', 'INTEGER'),
+    ('uco', 'REAL'),
+    ('uvoc', 'INTEGER'),
+    ('upm1', 'INTEGER'),
+    ('upm25', 'INTEGER'),
+    ('upm10', 'INTEGER'),
+    ('uvalid', 'INTEGER'),
+    ('uptime', 'INTEGER'),
+    ('usignal', 'INTEGER')   # WiFi signal, dBm
 ]
 
 # Industrial model (type 14)
@@ -322,6 +346,7 @@ class UradMon(weewx.engine.StdService):
         # The latest reading as (time it was read, values), shared with the polling thread
         self.lock = threading.Lock()
         self.latest = None
+        self.missing_warned = False
         self.binding = udict.get('binding', 'archive')
         self.data_binding = udict.get('data_binding', 'uradmon_binding')
         self.dbm = self.engine.db_binder.get_manager(
@@ -414,6 +439,14 @@ class UradMon(weewx.engine.StdService):
         if self.udebug:
             loginf(" record to store %s" % rec)
 
+        # Values without a database column are silently dropped by weewx, eg an A4 with the
+        # default schema. Say so once.
+        missing = [k for k in rec if k not in self.dbm.sqlkeys]
+        if missing and not self.missing_warned:
+            self.missing_warned = True
+            logerr("The database has no column for %s, so they aren't stored. Use the schema" % ', '.join(missing) +
+                   " for this unit (type %s) in [DataBindings] [[uradmon_binding]], see README" % self.utype)
+
         self.dbm.addRecord(rec)
 
     def readdata(self):
@@ -446,6 +479,11 @@ class UradMon(weewx.engine.StdService):
         {"data":{"id":"14000089","type":"14","temperature":4.78,"humidity":75.01,
         "pressure":99812,"voc":167555,"s1":0.18,"s2":0.10,"s3":0.01,"s4":0.91,
         "pm1":8,"pm25":10,"pm10":11,"noise":47.35,"uptime":384112}}
+
+        A4
+        {"data":{"id":"21FD7936","type":"21","temperature":17.95,"humidity":55.75,
+        "co2":636,"o3":20,"no2":1,"ch2o":24,"co":0.5,"voc":0,"pm1":0,"pm25":0,
+        "pm10":0,"valid":0,"uptime":317,"signal":-73}}
         """
 
         url = "http://" + self.rad_addr + "/j"
@@ -531,6 +569,23 @@ class UradMon(weewx.engine.StdService):
                     'ualt': data["altitude"],
                     'uspeed': data["speed"],
                     'usats': data["sats"]}
+
+        # A4 model
+        if self.utype == '21':
+            return {'utemp': data.get("temperature"),
+                    'uhum': data.get("humidity"),
+                    'uco2': data.get("co2"),
+                    'uo3': data.get("o3"),
+                    'uno2': data.get("no2"),
+                    'uch2o': data.get("ch2o"),
+                    'uco': data.get("co"),
+                    'uvoc': data.get("voc"),
+                    'upm1': data.get("pm1"),
+                    'upm25': data.get("pm25"),
+                    'upm10': data.get("pm10"),
+                    'uvalid': data.get("valid"),
+                    'uptime': data.get("uptime"),
+                    'usignal': data.get("signal")}
 
         logerr(" Argh, no hooks! Unit is a type %s. DEBUG info follows"
                % self.utype)
