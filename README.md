@@ -24,6 +24,37 @@ __dbm_check = False__
 
 for existing databases.
 
+Alternatively keep the check on by telling weewx which schema your database has. As well as the default schema (every model's columns) uradmon.py has one for each model, which also suits a database from the 1.x versions (A3 only):
+
+| Schema | Model |
+| --- | --- |
+| user.uradmon.schema | All models (default) |
+| user.uradmon.schema_A3 | A3 (type 8), and 1.x databases |
+| user.uradmon.schema_A | A (types 1 and 5) |
+| user.uradmon.schema_D | D (type 6) |
+| user.uradmon.schema_ind | Industrial (type 14) |
+
+Set it in weewx.conf, eg for an A3...
+
+<pre>
+[DataBindings]
+    [[uradmon_binding]]
+        [...]
+        schema = user.uradmon.schema_A3
+</pre>
+
+A model schema can also be chosen for a fresh installation, before the database is first created, so it only has the columns your unit reports.
+
+The Industrial sensor columns (us1, us2, us3 and us4) are now REAL rather than INTEGER, as the sensors report fractions, eg 0.18. This only affects a database created from now on. An existing database isn't changed, and dbm_check still passes as it only compares the column names. MySQL and MariaDB round a value stored in an INTEGER column to a whole number, eg 0.18 is stored as 0 and 0.91 as 1, even in strict mode. So an Industrial unit's existing MySQL or MariaDB database can be changed to keep the fractions. Back it up first, then run this against the uradmon database (eg uradmon2)...
+
+<pre>
+ALTER TABLE archive MODIFY us1 REAL, MODIFY us2 REAL, MODIFY us3 REAL, MODIFY us4 REAL;
+</pre>
+
+eg:- `mysql uradmon2 -e "ALTER TABLE archive MODIFY us1 REAL, MODIFY us2 REAL, MODIFY us3 REAL, MODIFY us4 REAL;"`
+
+Values already rounded can't be recovered. SQLite databases don't need changing, as SQLite is loose with column types and keeps a fraction in an INTEGER column. Other models don't use these columns.
+
 If this is a fresh installation (no previous version, nor data) then you need to do none of the above. Once weewx is restarted, uradmon will start adding data to uradmon2.sdb (sqlite), or uradmon2 (mysql)
 
 Output of uRADMonitor units is C&deg;, cpm, Pa, ppm, ug/m^3, volts
