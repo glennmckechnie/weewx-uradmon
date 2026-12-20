@@ -33,6 +33,7 @@ Alternatively keep the check on by telling weewx which schema your database has.
 | user.uradmon.schema_A | A (types 1 and 5) |
 | user.uradmon.schema_D | D (type 6) |
 | user.uradmon.schema_ind | Industrial (type 14) |
+| user.uradmon.schema_A4 | A4 (type 21) - required, its columns aren't in the default schema. Its VOC is an air quality index, stored as uvoc_index |
 
 Set it in weewx.conf, eg for an A3...
 
