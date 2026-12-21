@@ -46,6 +46,11 @@ weewx.units.obs_group_dict['uco2'] = 'group_fraction'
 weewx.units.obs_group_dict['unoise'] = 'group_db'
 weewx.units.obs_group_dict['uch2o'] = 'group_fraction'
 weewx.units.obs_group_dict['upm25'] = 'group_concentration'
+weewx.units.obs_group_dict['upm1'] = 'group_concentration'
+weewx.units.obs_group_dict['upm10'] = 'group_concentration'
+# FIXME - the A4's uo3, uno2 and uco have no unit group yet: confirm whether
+# the A4 reports them in ppm or ppb (its ch2o looks like ppb, while the A3's
+# is ppm) before giving them one.
 weewx.units.obs_group_dict['uptime'] = 'group_elapsed'
 weewx.units.obs_group_dict['upres'] = 'group_urad_pressure'
 weewx.units.obs_group_dict['utemp'] = 'group_temperature'

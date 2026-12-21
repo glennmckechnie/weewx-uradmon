@@ -44,6 +44,8 @@ Set it in weewx.conf, eg for an A3...
         schema = user.uradmon.schema_A3
 </pre>
 
+The uradmon skin works with any of these schemas and any model: it graphs (day, week, month and year) only the readings that have data, so each unit shows just its own sensors. Set unit_model (and unit_link) in skin.conf to name your model on the page.
+
 A model schema can also be chosen for a fresh installation, before the database is first created, so it only has the columns your unit reports.
 
 The Industrial sensor columns (us1, us2, us3 and us4) are now REAL rather than INTEGER, as the sensors report fractions, eg 0.18. This only affects a database created from now on. An existing database isn't changed, and dbm_check still passes as it only compares the column names. MySQL and MariaDB round a value stored in an INTEGER column to a whole number, eg 0.18 is stored as 0 and 0.91 as 1, even in strict mode. So an Industrial unit's existing MySQL or MariaDB database can be changed to keep the fractions. Back it up first, then run this against the uradmon database (eg uradmon2)...
