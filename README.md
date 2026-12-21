@@ -35,6 +35,8 @@ Alternatively keep the check on by telling weewx which schema your database has.
 | user.uradmon.schema_ind | Industrial (type 14) |
 | user.uradmon.schema_A4 | A4 (type 21) - required, its columns aren't in the default schema. Its VOC is an air quality index, stored as uvoc_index |
 
+The A4 reports ozone and NO2 in µg/m³ and CO in mg/m³, as on its uRADMonitor dashboard. Its formaldehyde is reported in µg/m³ and stored in ppm, like the A3's, so uch2o is now REAL in schema_A4. A MySQL or MariaDB A4 database created before this change needs `ALTER TABLE archive MODIFY uch2o REAL;` (SQLite stores the fractions as they are).
+
 Set it in weewx.conf, eg for an A3...
 
 <pre>
@@ -43,6 +45,8 @@ Set it in weewx.conf, eg for an A3...
         [...]
         schema = user.uradmon.schema_A3
 </pre>
+
+The uradmon skin works with any of these schemas and any model: it graphs (day, week, month and year) only the readings that have data, so each unit shows just its own sensors. Set unit_model (and unit_link) in skin.conf to name your model on the page.
 
 A model schema can also be chosen for a fresh installation, before the database is first created, so it only has the columns your unit reports.
 

@@ -46,6 +46,14 @@ weewx.units.obs_group_dict['uco2'] = 'group_fraction'
 weewx.units.obs_group_dict['unoise'] = 'group_db'
 weewx.units.obs_group_dict['uch2o'] = 'group_fraction'
 weewx.units.obs_group_dict['upm25'] = 'group_concentration'
+weewx.units.obs_group_dict['upm1'] = 'group_concentration'
+weewx.units.obs_group_dict['upm10'] = 'group_concentration'
+# The A4 reports its gases by mass, as its uRADMonitor dashboard shows: O3
+# and NO2 in µg/m³, CO in mg/m³. weewx has no mg/m³, hence group_urad_mass.
+# Its CH2O (µg/m³) is converted to ppm when stored, to match the A3's.
+weewx.units.obs_group_dict['uo3'] = 'group_concentration'
+weewx.units.obs_group_dict['uno2'] = 'group_concentration'
+weewx.units.obs_group_dict['uco'] = 'group_urad_mass'
 weewx.units.obs_group_dict['uptime'] = 'group_elapsed'
 weewx.units.obs_group_dict['upres'] = 'group_urad_pressure'
 weewx.units.obs_group_dict['utemp'] = 'group_temperature'
@@ -57,11 +65,13 @@ weewx.units.USUnits['group_ion_radiation'] = 'cpm'
 weewx.units.USUnits['group_concentration'] = 'microgram_per_meter_cubed'
 weewx.units.USUnits['group_fraction'] = 'ppm'
 weewx.units.USUnits['group_urad_pressure'] = 'Pa'
+weewx.units.USUnits['group_urad_mass'] = 'milligram_per_meter_cubed'
 
 weewx.units.MetricUnits['group_ion_radiation'] = 'cpm'
 weewx.units.MetricUnits['group_concentration'] = 'microgram_per_meter_cubed'
 weewx.units.MetricUnits['group_fraction'] = 'ppm'
 weewx.units.MetricUnits['group_urad_pressure'] = 'Pa'
+weewx.units.MetricUnits['group_urad_mass'] = 'milligram_per_meter_cubed'
 
 # possibly not needed as definitions because MetricUnits form the base of
 # MetricWX?
@@ -70,16 +80,19 @@ weewx.units.MetricWXUnits['group_ion_radiation'] = 'cpm'
 weewx.units.MetricWXUnits['group_concentration'] = 'microgram_per_meter_cubed'
 weewx.units.MetricWXUnits['group_fraction'] = 'ppm'
 weewx.units.MetricWXUnits['group_urad_pressure'] = 'Pa'
+weewx.units.MetricWXUnits['group_urad_mass'] = 'milligram_per_meter_cubed'
 
 weewx.units.default_unit_format_dict['cpm'] = '%.0f'
 weewx.units.default_unit_format_dict['ppm'] = '%.0f'
 weewx.units.default_unit_format_dict['micro_sievert_hour'] = '%.2f'
 weewx.units.default_unit_format_dict['Pa'] = '%.0f'
+weewx.units.default_unit_format_dict['milligram_per_meter_cubed'] = '%.1f'
 
 weewx.units.default_unit_label_dict['cpm'] = ' cpm'
 weewx.units.default_unit_label_dict['ppm'] = 'ppm'
 weewx.units.default_unit_label_dict['micro_sievert_hour'] = ' µSv/h'
 weewx.units.default_unit_label_dict['Pa'] = 'Pa '
+weewx.units.default_unit_label_dict['milligram_per_meter_cubed'] = ' mg/m³'
 
 # weewx.units.conversionDict.update(
 #         {'Pa': {'hPa': lambda x: x * 100},
@@ -239,9 +252,17 @@ schema_D = [
 ]
 
 # A4 model (type 21). Humidity is stored as a whole number, the fraction isn't worth
-# the space. Its VOC is an air quality index, so it's stored as uvoc_index rather than
+# the space. Its CH2O is converted from µg/m³ to ppm, like the A3's, so uch2o is REAL. Its VOC is an air quality index, so it's stored as uvoc_index rather than
 # uvoc, which other models use for their sensor's gas resistance. Its columns aren't in the default schema, adding them would break the
 # startup check for existing databases, so an A4 needs this schema.
+def ch2o_ugm3_to_ppm(ugm3):
+    """Formaldehyde µg/m³ (A4) to ppm (A3), at 20°C and 1 atm (24.04 l/mol), the
+    factor uRADMonitor's own dashboard uses. 30.031 g/mol is CH2O's molar mass."""
+    if ugm3 is None:
+        return None
+    return round(ugm3 * 24.04 / 30.031 / 1000, 4)
+
+
 schema_A4 = [
     ('dateTime', 'INTEGER NOT NULL UNIQUE PRIMARY KEY'),
     ('usUnits', 'INTEGER NOT NULL'),
@@ -251,7 +272,7 @@ schema_A4 = [
     ('uco2', 'INTEGER'),
     ('uo3', 'INTEGER'),
     ('uno2', 'INTEGER'),
-    ('uch2o', 'INTEGER'),
+    ('uch2o', 'REAL'),
     ('uco', 'REAL'),
     ('uvoc_index', 'INTEGER'),  # VOC air quality index, not the A3's resistance
     ('upm1', 'INTEGER'),
@@ -580,7 +601,7 @@ class UradMon(weewx.engine.StdService):
                     'uco2': data.get("co2"),
                     'uo3': data.get("o3"),
                     'uno2': data.get("no2"),
-                    'uch2o': data.get("ch2o"),
+                    'uch2o': ch2o_ugm3_to_ppm(data.get("ch2o")),
                     'uco': data.get("co"),
                     # An index, unlike the A3's voc (gas resistance), so it has its own column
                     'uvoc_index': data.get("voc"),
